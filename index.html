@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 주요 주식 시세</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+            background: #f5f4f0;
+            color: #1a1a1a;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #ffffff;
+            border-bottom: 1px solid #e8e6e0;
+            padding: 2rem 1.5rem 1.5rem;
+            text-align: center;
+        }
+
+        .header-badge {
+            display: inline-block;
+            background: #fff3e0;
+            color: #c06000;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 0.75rem;
+        }
+
+        header h1 {
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            font-weight: 700;
+            color: #111111;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            color: #777;
+        }
+
+        main {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            color: #999;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        .index-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .index-card {
+            background: #ffffff;
+            border: 1px solid #e8e6e0;
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .index-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #f0a030;
+            border-radius: 14px 14px 0 0;
+        }
+
+        .index-card .name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #888;
+            margin-bottom: 0.4rem;
+        }
+
+        .index-card .value {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: #111;
+            margin-bottom: 0.25rem;
+        }
+
+        .index-card .change-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stock-card {
+            background: #ffffff;
+            border: 1px solid #e8e6e0;
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            transition: border-color 0.15s;
+        }
+
+        .stock-card:hover {
+            border-color: #c8c4b8;
+        }
+
+        .stock-card .ticker {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: #b0a898;
+            margin-bottom: 3px;
+        }
+
+        .stock-card .stock-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #222;
+            margin-bottom: 0.75rem;
+        }
+
+        .stock-card .price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #111;
+            margin-bottom: 0.3rem;
+        }
+
+        .stock-card .change-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .up {
+            color: #d63031;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .down {
+            color: #0984e3;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .flat {
+            color: #888;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .rate-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .rate-badge.up {
+            background: #fff0f0;
+            color: #d63031;
+        }
+
+        .rate-badge.down {
+            background: #eaf4ff;
+            color: #0984e3;
+        }
+
+        .rate-badge.flat {
+            background: #f5f4f0;
+            color: #888;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .refresh-btn:hover {
+            background: #333;
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.97);
+        }
+
+        .update-time {
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        footer {
+            border-top: 1px solid #e8e6e0;
+            background: #ffffff;
+            padding: 1.25rem 1.5rem;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            line-height: 1.7;
+        }
+
+        footer strong {
+            color: #c06000;
+        }
+
+        @media (max-width: 480px) {
+            header {
+                padding: 1.5rem 1rem 1rem;
+            }
+
+            main {
+                padding: 1.5rem 1rem;
+            }
+
+            .index-card .value {
+                font-size: 1.5rem;
+            }
+
+            .stock-card .price {
+                font-size: 1.25rem;
+            }
+        }
+
+        /* ── 📌 로딩 스켈레톤 스타일 ── */
+        .skeleton {
+            background: linear-gradient(90deg, #e8e6e0 25%, #f5f4f0 50%, #e8e6e0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .skeleton-text {
+            height: 14px;
+            width: 80%;
+            margin-bottom: 6px;
+        }
+
+        .skeleton-title {
+            height: 24px;
+            width: 60%;
+            margin-bottom: 12px;
+        }
+
+        .skeleton-small {
+            height: 12px;
+            width: 40%;
+            margin-bottom: 6px;
+        }
+
+        /* 에러 메시지 스타일 */
+        .error-banner {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 13px;
+            font-weight: 500;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .error-banner button {
+            background: none;
+            border: none;
+            color: #c62828;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-badge" id="liveBadge" style="background:#e8f5e9;color:#2e7d32;">실시간 시세 연동</div>
+        <h1>오늘의 주요 주식 시세</h1>
+        <p>관심 종목의 현재 가격과 등락을 한눈에 확인하세요</p>
+    </header>
+
+    <main>
+        <div id="errorBanner" class="error-banner">
+            <span id="errorMessage">데이터를 불러오는 중 오류가 발생했습니다.</span>
+            <button onclick="dismissError()">×</button>
+        </div>
+
+        <div class="section-label">시장 지수</div>
+        <div class="index-grid" id="indexGrid"></div>
+
+        <div class="toolbar">
+            <div class="section-label" style="margin-bottom:0">주요 종목</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span class="update-time" id="updateTime"></span>
+                <button class="refresh-btn" onclick="handleRefresh()">⟳ 새로고침</button>
+            </div>
+        </div>
+        <div class="stock-grid" id="stockGrid"></div>
+    </main>
+
+    <footer>
+        <strong>⚠ 투자 유의사항</strong><br>
+        이 페이지의 데이터는 예시용 가상 데이터이며, 실제 시세와 다릅니다.<br>
+        실제 시세 연동을 위해서는 증권사 Open API 또는 별도 서버 기능이 필요합니다.<br>
+        이 페이지는 투자를 권유하지 않으며, 투자 판단의 책임은 본인에게 있습니다.
+    </footer>
+
+    <script>
+        /* ── 📌 지수 및 종목 설정 ── */
+        const indices = [
+            { name: "KOSPI", ticker: "^KS11" },
+            { name: "KOSDAQ", ticker: "^KQ11" }
+        ];
+
+        const stocks = [
+            { name: "삼성전자", ticker: "005930.KS" },
+            { name: "SK하이닉스", ticker: "000660.KS" },
+            { name: "NAVER", ticker: "035420.KS" },
+            { name: "현대차", ticker: "005380.KS" },
+            { name: "LG에너지솔루션", ticker: "373220.KS" }
+        ];
+
+        let indexData = [];
+        let stockData = [];
+
+        function getClass(val) { return val > 0 ? "up" : val < 0 ? "down" : "flat"; }
+        function getArrow(val) { return val > 0 ? "▲" : val < 0 ? "▼" : "―"; }
+
+        function fmtPrice(n, isIndex) {
+            if (isIndex) return n.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return n.toLocaleString("ko-KR") + "원";
+        }
+        function fmtChange(n, isIndex) {
+            const prefix = n > 0 ? "+" : "";
+            if (isIndex) return prefix + n.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return prefix + n.toLocaleString("ko-KR") + "원";
+        }
+        function fmtRate(n) { return (n > 0 ? "+" : "") + n.toFixed(2) + "%"; }
+
+        function renderIndexCards() {
+            document.getElementById("indexGrid").innerHTML = indexData.map(idx => {
+                const cls = getClass(idx.change), arrow = getArrow(idx.change);
+                return `
+        <div class="index-card">
+          <div class="name">${idx.name}</div>
+          <div class="value">${idx.value.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div class="change-row">
+            <span class="${cls}">${arrow} ${fmtChange(idx.change, true)}</span>
+            <span class="rate-badge ${cls}">${fmtRate(idx.rate)}</span>
+          </div>
+        </div>`;
+            }).join("");
+        }
+
+        function renderStockCards() {
+            document.getElementById("stockGrid").innerHTML = stockData.map(s => {
+                const cls = getClass(s.change), arrow = getArrow(s.change);
+                return `
+        <div class="stock-card">
+          <div class="ticker">${s.ticker}</div>
+          <div class="stock-name">${s.name}</div>
+          <div class="price">${fmtPrice(s.price, false)}</div>
+          <div class="change-row">
+            <span class="${cls}">${arrow} ${fmtChange(s.change, false)}</span>
+            <span class="rate-badge ${cls}">${fmtRate(s.rate)}</span>
+          </div>
+        </div>`;
+            }).join("");
+        }
+
+        function renderIndexSkeletons() {
+            document.getElementById("indexGrid").innerHTML = indices.map(() => `
+        <div class="index-card">
+          <div class="name skeleton skeleton-text" style="width: 50%;"></div>
+          <div class="value skeleton skeleton-title" style="width: 70%;"></div>
+          <div class="change-row">
+            <span class="skeleton skeleton-small" style="width: 40%;"></span>
+            <span class="skeleton skeleton-small" style="width: 30%; height: 18px; border-radius: 6px;"></span>
+          </div>
+        </div>`).join("");
+        }
+
+        function renderStockSkeletons() {
+            document.getElementById("stockGrid").innerHTML = stocks.map(() => `
+        <div class="stock-card">
+          <div class="ticker skeleton skeleton-small" style="width: 30%;"></div>
+          <div class="stock-name skeleton skeleton-text" style="width: 50%;"></div>
+          <div class="price skeleton skeleton-title" style="width: 60%; margin-top: 10px;"></div>
+          <div class="change-row">
+            <span class="skeleton skeleton-small" style="width: 45%;"></span>
+            <span class="skeleton skeleton-small" style="width: 25%; height: 18px; border-radius: 6px;"></span>
+          </div>
+        </div>`).join("");
+        }
+
+        function renderUpdateTime() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, "0");
+            document.getElementById("updateTime").textContent =
+                `기준 시각 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        }
+
+        function showError(msg) {
+            const banner = document.getElementById("errorBanner");
+            const message = document.getElementById("errorMessage");
+            message.textContent = msg;
+            banner.style.display = "flex";
+
+            // Badge to warning style
+            const badge = document.getElementById("liveBadge");
+            badge.style.background = "#fff3e0";
+            badge.style.color = "#e65100";
+            badge.textContent = "예시 데이터 표시 중";
+        }
+
+        function dismissError() {
+            document.getElementById("errorBanner").style.display = "none";
+        }
+
+        async function fetchWithProxy(url) {
+            const proxies = [
+                target => `https://api.allorigins.win/get?url=${encodeURIComponent(target)}`,
+                target => `https://corsproxy.io/?${encodeURIComponent(target)}`,
+                target => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`
+            ];
+
+            let lastError = null;
+            for (const getProxyUrl of proxies) {
+                try {
+                    const proxyUrl = getProxyUrl(url);
+                    const response = await fetch(proxyUrl);
+                    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+                    const data = await response.json();
+
+                    // allorigins.win returns { contents: "..." }
+                    if (data && typeof data === 'object' && 'contents' in data) {
+                        if (!data.contents) throw new Error("Empty contents from proxy");
+                        return JSON.parse(data.contents);
+                    }
+                    return data;
+                } catch (e) {
+                    console.warn(`Proxy failed: ${getProxyUrl(url)}`, e);
+                    lastError = e;
+                }
+            }
+            throw lastError || new Error("All proxies failed");
+        }
+
+        async function fetchYahooData(ticker) {
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1d`;
+            const json = await fetchWithProxy(url);
+            if (!json || !json.chart || !json.chart.result || json.chart.result.length === 0) {
+                throw new Error("Invalid API response format");
+            }
+            const meta = json.chart.result[0].meta;
+            const price = meta.regularMarketPrice;
+            const prevClose = meta.chartPreviousClose || meta.previousClose;
+            if (price === undefined || prevClose === undefined) {
+                throw new Error("Price data is missing");
+            }
+            const change = price - prevClose;
+            const rate = prevClose !== 0 ? (change / prevClose) * 100 : 0;
+            return { price, change, rate };
+        }
+
+        async function loadData() {
+            dismissError();
+            renderIndexSkeletons();
+            renderStockSkeletons();
+
+            // Set badge back to active green
+            const badge = document.getElementById("liveBadge");
+            badge.style.background = "#e8f5e9";
+            badge.style.color = "#2e7d32";
+            badge.textContent = "실시간 시세 연동";
+
+            let hasError = false;
+            let errorMsg = "";
+
+            // 1. Fetch indices
+            const indexPromises = indices.map(async (idx) => {
+                try {
+                    const data = await fetchYahooData(idx.ticker);
+                    return { name: idx.name, value: data.price, change: data.change, rate: data.rate };
+                } catch (e) {
+                    console.error(`Failed to fetch index ${idx.name}:`, e);
+                    hasError = true;
+                    errorMsg = `지수 데이터(${idx.name})를 가져오지 못했습니다.`;
+                    // Fallback mock data
+                    const mock = {
+                        "KOSPI": { name: "KOSPI", value: 2748.35, change: +18.42, rate: +0.67 },
+                        "KOSDAQ": { name: "KOSDAQ", value: 872.91, change: -4.27, rate: -0.49 }
+                    };
+                    return mock[idx.name];
+                }
+            });
+
+            // 2. Fetch stocks
+            const stockPromises = stocks.map(async (s) => {
+                const cleanTicker = s.ticker.replace(".KS", "");
+                try {
+                    const data = await fetchYahooData(s.ticker);
+                    return { name: s.name, ticker: cleanTicker, price: data.price, change: data.change, rate: data.rate };
+                } catch (e) {
+                    console.error(`Failed to fetch stock ${s.name}:`, e);
+                    hasError = true;
+                    errorMsg = `일부 종목 데이터(${s.name})를 가져오지 못했습니다.`;
+                    // Fallback mock data
+                    const mock = {
+                        "삼성전자": { name: "삼성전자", ticker: "005930", price: 78400, change: +1200, rate: +1.56 },
+                        "SK하이닉스": { name: "SK하이닉스", ticker: "000660", price: 192500, change: -3500, rate: -1.79 },
+                        "NAVER": { name: "NAVER", ticker: "035420", price: 221000, change: +4500, rate: +2.08 },
+                        "현대차": { name: "현대차", ticker: "005380", price: 243500, change: -1000, rate: -0.41 },
+                        "LG에너지솔루션": { name: "LG에너지솔루션", ticker: "373220", price: 418000, change: +6000, rate: +1.46 }
+                    };
+                    return mock[s.name];
+                }
+            });
+
+            const resolvedIndices = await Promise.all(indexPromises);
+            const resolvedStocks = await Promise.all(stockPromises);
+
+            indexData = resolvedIndices;
+            stockData = resolvedStocks;
+
+            renderIndexCards();
+            renderStockCards();
+            renderUpdateTime();
+
+            if (hasError) {
+                showError("실시간 시세 데이터를 불러오지 못했습니다. 예시 데이터가 표시됩니다.");
+            }
+        }
+
+        async function handleRefresh() {
+            const btn = document.querySelector(".refresh-btn");
+            btn.disabled = true;
+            const originalText = btn.textContent;
+            btn.textContent = "⟳ 불러오는 중...";
+            await loadData();
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+
+        // Initial Load
+        loadData();
+    </script>
+</body>
+
+</html>
